@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Hack The Box - Organizer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0f1724; /* dark navy */
+      --card:#0b1220;
+      --muted:#94a3b8;
+      --accent:#7c3aed;
+      --accent-2:#06b6d4;
+      --glass: rgba(255,255,255,0.04);
+      --ok:#10b981;
+      --danger:#ef4444;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    html,body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+    }
+    body{
+      margin:0;
+      background: linear-gradient(180deg, #071023 0%, #081427 60%);
+      color:#e6eef8;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:28px;
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+      gap:20px;
+      font-size:14px;
+      justify-content:center; /* Opcional: centra el contenido horizontalmente */
+      align-items:flex-start; /* o center para centrar verticalmente */
+    }
+    .container {
+    width:100%;            /* Usar todo el ancho */
+    max-width:100%;        /* Evitar el tope de 980px */
+    min-height:100vh;      /* Ocupa toda la altura de la ventana */
+    margin:0;              /* Eliminar espacio lateral */
+    padding:18px;          /* Puedes ajustar según gusto */
+    }
+    header{
+      display:flex;align-items:center;gap:14px;margin-bottom:12px
+    }
+    .logo{
+      width:54px;height:54px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:800;color:white;font-size:20px;box-shadow:0 6px 18px rgba(124,58,237,0.18)
+    }
+    h1{margin:0;font-size:20px}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    .top-controls{display:flex;gap:12px;align-items:center;margin-top:12px}
+    .search{flex:1;display:flex;gap:8px;align-items:center;background:var(--glass);padding:8px;border-radius:10px;border:1px solid rgba(255,255,255,0.02)}
+    .search input{flex:1;background:transparent;border:0;outline:none;color:inherit;padding:6px}
+    .btn{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:10px;color:inherit;cursor:pointer;font-weight:600}
+    .btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:0;color:white;box-shadow:0 8px 18px rgba(7,10,30,0.5)}
+    .btn.ghost{background:transparent;border:1px dashed rgba(255,255,255,0.03)}
+
+    .layout{display:grid;grid-template-columns:360px 1fr;gap:16px;margin-top:16px}
+
+    /* left panel */
+    .left{background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);padding:14px;border-radius:10px;border:1px solid rgba(255,255,255,0.02)}
+    form.add-form{display:flex;flex-direction:column;gap:8px}
+    .row{display:flex;gap:8px}
+    input[type=text], select{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:8px;color:inherit;outline:none}
+    textarea{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:8px;color:inherit;outline:none;resize:vertical}
+    label.small{font-size:12px;color:var(--muted)}
+
+    .meta{display:flex;gap:8px;align-items:center;justify-content:space-between}
+
+    /* right panel */
+    .right{display:flex;flex-direction:column;gap:12px}
+    .controls{display:flex;gap:8px;align-items:center}
+
+    .progress-wrap{display:flex;align-items:center;gap:12px}
+    .progress{height:10px;background:rgba(255,255,255,0.04);border-radius:999px;overflow:hidden;flex:1}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));width:20%;transition:width 400ms cubic-bezier(.2,.9,.2,1)}
+
+    .lists{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.02);min-height:180px}
+    .panel h3{margin:0 0 10px 0;font-size:13px}
+    .task{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:8px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);border:1px solid rgba(255,255,255,0.02)}
+    .task .title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .task .title strong{font-size:14px}
+    .task .meta{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px}
+    .tag{padding:4px 8px;border-radius:999px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.02);font-size:12px}
+    .task-actions{display:flex;gap:8px;align-items:center}
+    .small-btn{background:transparent;border:0;color:var(--muted);cursor:pointer;padding:6px;border-radius:6px}
+    .small-btn:hover{background:rgba(255,255,255,0.02);color:inherit}
+
+    .empty{color:var(--muted);font-size:13px;padding:18px;text-align:center}
+
+    footer.actions{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:6px}
+
+    .kbd{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.02);padding:6px 8px;border-radius:6px;font-weight:700;font-size:12px}
+
+    @media (max-width:880px){
+      .layout{grid-template-columns:1fr}
+      .lists{grid-template-columns:1fr}
+    }
+    .lista-tareas {
+      max-height: 45vh; /* Puedes ajustar este valor a tu gusto (40vh, 50vh, etc.) */
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-right: 8px; /* Evita que el scroll tape texto */
+    }
+  </style>
+</head>
+<body>
+  <div class="container" role="application">
+    <header>
+      <div class="logo">HTB</div>
+      <div>
+        <h1>Hack The Box — Organizer</h1>
+        <p class="lead">Organiza tus retos, marca completados y lleva progreso — todo en tu navegador.</p>
+      </div>
+    </header>
+
+    <div class="top-controls">
+      <div class="search" title="Buscar retos">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden style="opacity:.9"><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <input id="q" placeholder="Buscar por nombre, máquina o etiqueta (ej: web, pwn)" />
+      </div>
+      <button class="btn ghost" id="btn-import">Importar</button>
+      <button class="btn" id="btn-export">Exportar JSON</button>
+      <button class="btn primary" id="btn-new">+ Nuevo reto</button>
+    </div>
+
+    <div class="layout">
+      <aside class="left">
+        <form id="addForm" class="add-form" autocomplete="off">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div>
+              <label class="small">Nombre</label>
+              <input id="name" type="text" placeholder="Nombre de la máquina o reto" required />
+            </div>
+            <div style="width:120px">
+              <label class="small">Dificultad</label>
+              <select id="difficulty">
+                <option value="very-easy">Very easy</option>
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+                <option value="insane">Insane</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="small">Etiquetas <span class="muted" style="color:var(--muted);font-weight:600">(separadas por comas)</span></label>
+            <input id="tags" type="text" placeholder="web, pwn, forensics" />
+          </div>
+
+          <div>
+            <label class="small">Notas (opcional)</label>
+            <textarea id="notes" rows="3" placeholder="IP, pista, pasos a seguir..."></textarea>
+          </div>
+
+          <div class="meta">
+            <div class="row">
+              <button id="addBtn" class="btn primary" type="submit">Agregar reto</button>
+              <button id="clearForm" class="btn" type="button">Limpiar</button>
+            </div>
+            <div style="text-align:right;color:var(--muted);font-size:12px">Atajo: <span class="kbd">Enter</span></div>
+          </div>
+        </form>
+
+        <div style="margin-top:12px;font-size:13px;color:var(--muted)">
+          <strong>Export / Import:</strong> Usa Exportar para crear un JSON de respaldo. Importar reemplaza tu lista actual con el archivo JSON.
+        </div>
+      </aside>
+
+      <main class="right">
+        <div class="controls">
+          <div class="progress-wrap" style="flex:1">
+            <div>
+              <div style="font-size:12px;color:var(--muted)">Progreso</div>
+              <div style="font-weight:700"><span id="completedCount">0</span> / <span id="totalCount">0</span> completados</div>
+            </div>
+            <div class="progress" aria-hidden>
+              <i id="progressBar" style="width:0%"></i>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select id="filter">
+              <option value="all">Todos</option>
+              <option value="pending">Pendientes</option>
+              <option value="done">Completados</option>
+            </select>
+            <select id="sort">
+              <option value="newest">Más recientes</option>
+              <option value="az">A → Z</option>
+              <option value="difficulty">Dificultad</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="lists">
+         <section class="panel" id="pendingPanel">
+            <h3>Pendientes</h3>
+            <div id="pendingList" class="lista-tareas"></div>
+        </section>
+
+        <section class="panel" id="donePanel">
+            <h3>Completados</h3>
+            <div id="doneList" class="lista-tareas"></div>
+                </section>
+        </div>
+
+        <footer class="actions">
+          <button id="emptyCompleted" class="btn">Vaciar completados</button>
+          <button id="resetAll" class="btn ghost">Borrar todo</button>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <input id="fileInput" type="file" accept="application/json" style="display:none" />
+
+  <script>
+    // KEY: localStorage storage key
+    const STORAGE_KEY = 'htb_challenges_v1';
+
+    // Utilities
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+    function uid(){ return Math.random().toString(36).slice(2,9) }
+
+    function load(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      }catch(e){console.error('error parsing storage',e);return []}
+    }
+    function save(arr){ localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
+
+    // initial state
+    let tasks = load();
+
+    // DOM refs
+    const q = $('#q');
+    const pendingList = $('#pendingList');
+    const doneList = $('#doneList');
+    const progressBar = $('#progressBar');
+    const completedCount = $('#completedCount');
+    const totalCount = $('#totalCount');
+    const addForm = $('#addForm');
+    const nameIn = $('#name');
+    const tagsIn = $('#tags');
+    const notesIn = $('#notes');
+    const difficultyIn = $('#difficulty');
+    const filter = $('#filter');
+    const sort = $('#sort');
+    const fileInput = $('#fileInput');
+
+    // render helpers
+    function formatTags(t){ return t.map(s=>s.trim()).filter(Boolean) }
+
+    function render(){
+      const query = q.value.trim().toLowerCase();
+      const f = filter.value;
+      const s = sort.value;
+
+      let list = tasks.slice();
+
+      if(query){
+        list = list.filter(t => [t.name, t.notes, t.tags.join(' ')].join(' ').toLowerCase().includes(query));
+      }
+
+      if(f === 'pending') list = list.filter(t => !t.done);
+      if(f === 'done') list = list.filter(t => t.done);
+
+      if(s === 'az') list.sort((a,b)=> a.name.localeCompare(b.name));
+      if(s === 'newest') list.sort((a,b)=> b.createdAt - a.createdAt);
+      if(s === 'difficulty') list.sort((a,b)=> difficultyRank(b.difficulty) - difficultyRank(a.difficulty));
+
+      // split
+      const pending = list.filter(t=>!t.done);
+      const done = list.filter(t=>t.done);
+
+      // render lists
+      pendingList.innerHTML = pending.length ? pending.map(renderTaskCard).join('') : '<div class="empty">No hay retos pendientes.</div>';
+      doneList.innerHTML = done.length ? done.map(renderTaskCard).join('') : '<div class="empty">No has completado ninguno aún.</div>';
+
+      // counts and progress
+      const total = tasks.length;
+      const doneTotal = tasks.filter(t=>t.done).length;
+      completedCount.textContent = doneTotal;
+      totalCount.textContent = total;
+      const pct = total ? Math.round((doneTotal/total)*100) : 0;
+      progressBar.style.width = pct + '%';
+    }
+
+    function difficultyRank(d){
+      return d === 'insane' ? 4 :
+         d === 'hard' ? 3 :
+         d === 'medium' ? 2 :
+         d === 'easy' ? 1 :
+         d === 'very-easy' ? 0 : 999; // Por si llega algo no reconocido
+      }
+
+
+    function renderTaskCard(t){
+      const tagsHtml = t.tags.map(x=>`<span class="tag">${escapeHtml(x)}</span>`).join(' ');
+      const date = new Date(t.createdAt).toLocaleString();
+      return `
+        <div class="task" data-id="${t.id}">
+          <div class="title">
+            <strong>${escapeHtml(t.name)}</strong>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="tag">${t.difficulty}</div>
+              <button class="small-btn" data-action="toggle">${t.done ? '⤶ Desmarcar' : '✓ Completar'}</button>
+              <button class="small-btn" data-action="edit">✎</button>
+              <button class="small-btn" data-action="delete">🗑</button>
+            </div>
+          </div>
+          <div class="meta">
+            <div>${tagsHtml}</div>
+            <div>${escapeHtml(t.notes||'')} · <span style="color:var(--muted)">${date}</span></div>
+          </div>
+        </div>`;
+    }
+
+    function escapeHtml(s){ if(!s) return ''; return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+    // events
+    addForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      addTaskFromForm();
+    });
+
+    $('#addBtn').addEventListener('click', (e)=>{ /* handled by submit */ });
+
+    $('#clearForm').addEventListener('click', ()=>{ nameIn.value=''; tagsIn.value=''; notesIn.value=''; difficultyIn.value='easy'; });
+
+    $('#btn-new').addEventListener('click', ()=>{ nameIn.focus(); });
+
+    q.addEventListener('input', render);
+    filter.addEventListener('change', render);
+    sort.addEventListener('change', render);
+
+    // delegation for task buttons
+    document.addEventListener('click', (e)=>{
+      const btn = e.target.closest('[data-action]');
+      if(!btn) return;
+      const card = btn.closest('.task');
+      const id = card && card.dataset.id;
+      const action = btn.dataset.action;
+      if(action==='toggle') toggleDone(id);
+      if(action==='delete') deleteTask(id);
+      if(action==='edit') editTask(id);
+    });
+
+    function addTaskFromForm(){
+      const name = nameIn.value.trim();
+      if(!name) return nameIn.focus();
+      const t = {
+        id: uid(),
+        name,
+        tags: formatTags(tagsIn.value.split(',')),
+        notes: notesIn.value.trim(),
+        difficulty: difficultyIn.value,
+        done: false,
+        createdAt: Date.now()
+      };
+      tasks.unshift(t);
+      save(tasks);
+      render();
+      addForm.reset();
+      nameIn.focus();
+    }
+
+    function toggleDone(id){
+      const idx = tasks.findIndex(x=>x.id===id);
+      if(idx===-1) return;
+      tasks[idx].done = !tasks[idx].done;
+      save(tasks);
+      render();
+    }
+
+    function deleteTask(id){
+      if(!confirm('¿Eliminar este reto?')) return;
+      tasks = tasks.filter(x=>x.id!==id);
+      save(tasks);
+      render();
+    }
+
+    function editTask(id){
+      const t = tasks.find(x=>x.id===id);
+      if(!t) return;
+      // simple inline edit: populate form and remove original
+      nameIn.value = t.name;
+      tagsIn.value = t.tags.join(', ');
+      notesIn.value = t.notes || '';
+      difficultyIn.value = t.difficulty;
+      // remove old and let user add
+      tasks = tasks.filter(x=>x.id!==id);
+      save(tasks);
+      render();
+      nameIn.focus();
+    }
+
+    // import/export
+    $('#btn-export').addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(tasks, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'htb_challenges.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    $('#btn-import').addEventListener('click', ()=> fileInput.click());
+    fileInput.addEventListener('change', (e)=>{
+      const f = e.target.files[0];
+      if(!f) return;
+      const rdr = new FileReader();
+      rdr.onload = () => {
+        try{
+          const parsed = JSON.parse(rdr.result);
+          if(!Array.isArray(parsed)) throw new Error('Formato incorrecto');
+          if(!confirm('Importar reemplazará la lista actual. ¿Deseas continuar?')) return;
+          tasks = parsed.map(x=>({ ...x, id: x.id||uid(), createdAt: x.createdAt||Date.now() }));
+          save(tasks);
+          render();
+        }catch(err){ alert('Error leyendo JSON: ' + err.message) }
+      };
+      rdr.readAsText(f);
+      fileInput.value = '';
+    });
+
+    $('#emptyCompleted').addEventListener('click', ()=>{
+      if(!confirm('¿Eliminar todos los completados?')) return;
+      tasks = tasks.filter(x=>!x.done);
+      save(tasks);
+      render();
+    });
+
+    $('#resetAll').addEventListener('click', ()=>{
+      if(!confirm('Borrar TODO el contenido del organizador? Esta acción no se puede deshacer.')) return;
+      tasks = [];
+      save(tasks);
+      render();
+    });
+
+    // keyboard: Enter on quick add
+    document.addEventListener('keydown', (e)=>{
+      if(e.key==='Enter' && document.activeElement === q) { e.preventDefault(); return; }
+      // if user is typing name and presses Ctrl+Enter, add
+      if(e.key==='Enter' && (document.activeElement === nameIn || document.activeElement === notesIn)){
+        if(e.ctrlKey) addTaskFromForm();
+      }
+    });
+
+    // initial render
+    render();
+
+    // small friendly tip for first-time users
+    if(tasks.length===0){
+      // prefill example to help in competitions
+      tasks.push({ id: uid(), name: 'Example: Web - Box1', tags:['web','box1'], notes:'IP 10.10.10.10 — check /admin', difficulty:'easy', done:false, createdAt: Date.now() });
+      save(tasks);
+      render();
+    }
+  </script>
+</body>
+</html>
